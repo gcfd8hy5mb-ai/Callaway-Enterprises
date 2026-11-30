@@ -24,9 +24,16 @@ const pages=['index.html','about.html','strategy.html','partnerships.html','cont
        if(u.hash){if(u.pathname===new URL(page.url()).pathname)assert.equal(await page.evaluate(id=>!!document.getElementById(id),decodeURIComponent(u.hash.slice(1))),true,href);else{const body=await res.text();assert.ok(body.includes('id="'+decodeURIComponent(u.hash.slice(1))+'"'),href);}}
      }
      await page.screenshot({path:'preview-screenshots/'+name+'-'+file.replace('.html','.png'),fullPage:true});
-     if(name==='mobile'&&file==='index.html'){
-      await page.locator('.menu').click(); assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'true');
-      await page.locator('#navigation a').first().click(); assert.ok(page.url().endsWith('about.html'));
+     if(name==='mobile'){
+      const menu=page.locator('.menu'), nav=page.locator('#navigation');
+      assert.equal(await menu.getAttribute('aria-expanded'),'false');
+      assert.equal(await nav.isVisible(),false);
+      await menu.click(); assert.equal(await menu.getAttribute('aria-expanded'),'true');
+      assert.equal(await nav.isVisible(),true);
+      await page.keyboard.press('Escape'); assert.equal(await menu.getAttribute('aria-expanded'),'false');
+      await menu.click(); await nav.locator('a').first().click();
+      assert.ok(page.url().endsWith('about.html'));
+      assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'false');
      }
      console.log('PASS',name,file);
     }catch(e){failures.push(name+' '+file+': '+e.message);}
