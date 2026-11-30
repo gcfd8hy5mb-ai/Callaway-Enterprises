@@ -1,0 +1,35 @@
+name: Corporate preview verification
+on:
+  push:
+    branches: [callaway-sons-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium webkit
+      - name: Test desktop and mobile layouts
+        run: |
+          python3 -m http.server 8765 > /tmp/preview-server.log 2>&1 &
+          node .github/scripts/corporate-preview.cjs
+      - name: Package static website
+        if: always()
+        run: |
+          mkdir -p preview-site
+          cp index.html about.html strategy.html partnerships.html contact.html consumer-products.html technology.html business-ventures.html divisions.css corporate-emblem.jpg horizontal-logo.jpg cs-monogram.jpg favicon.png preview-site/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: callaway-sons-review
+          path: |
+            preview-site/
+            preview-screenshots/
